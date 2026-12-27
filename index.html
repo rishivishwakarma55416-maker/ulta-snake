@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ulta Snake</title>
+<meta name="claude:search" content="Ulta Snake is a reverse Snake game in Hinglish. The player is an apple running from a computer snake on a grid, using arrow keys or on-screen buttons, and scores by surviving.">
+<style>
+:root{color-scheme:light;--bg:#eef7d8;--board:#d9ecb0;--ink:#1c2b12;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111a0c;--board:#233317;--ink:#eaf6d4}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111a0c;--board:#233317;--ink:#eaf6d4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;text-align:center}
+main{max-width:24rem;margin:auto;padding:1rem}
+h1{margin:0}
+canvas{width:100%;max-width:min(100%,50vh);background:var(--board);border:3px solid var(--ink);border-radius:8px}
+button{font:700 1.2rem system-ui;background:var(--board);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:.7rem;cursor:pointer;touch-action:manipulation;user-select:none}
+.pad{display:grid;grid-template-columns:repeat(3,4.5rem);justify-content:center;gap:.4rem}
+p{margin:.4rem 0;min-height:1.4em}
+</style>
+</head>
+<body>
+<main>
+<h1>Ulta Snake 🍎🐍</h1>
+<p id="score"></p>
+<canvas id="c" width="300" height="300" aria-label="Game board"></canvas>
+<p id="msg">Aap seb ho. Bhaago!</p>
+<div class="pad">
+<span></span><button data-d="0,-1" aria-label="Upar">▲</button><span></span>
+<button data-d="-1,0" aria-label="Baayein">◀</button><button id="go">▶ Start</button><button data-d="1,0" aria-label="Daayein">▶</button>
+<span></span><button data-d="0,1" aria-label="Neeche">▼</button><span></span>
+</div>
+</main>
+<script>
+const N=15,S=20,$=id=>document.getElementById(id),g=$('c').getContext('2d');
+let apple,snake,dir,score,ticks,acc,timer,best=0;
+try{best=+localStorage.getItem('ultasnake')||0}catch(e){}
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const inBody=p=>snake.some(s=>same(s,p));
+function reset(){apple=[11,7];snake=[[3,7],[2,7],[1,7]];dir=[0,0];score=ticks=acc=0;draw()}
+function draw(){
+  g.clearRect(0,0,300,300);
+  snake.forEach((s,i)=>{g.fillStyle=i?'#3f8f29':'#1f5c12';g.beginPath();g.roundRect(s[0]*S+1,s[1]*S+1,18,18,6);g.fill();
+    if(!i){g.fillStyle='#fff';g.fillRect(s[0]*S+4,s[1]*S+5,4,4);g.fillRect(s[0]*S+12,s[1]*S+5,4,4)}});
+  g.font='17px serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('🍎',apple[0]*S+10,apple[1]*S+11);
+  $('score').textContent=`Score: ${score} · Best: ${best}`;
+}
+function moveSnake(){
+  const h=snake[0];
+  const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(d=>[h[0]+d[0],h[1]+d[1]])
+    .filter(p=>p[0]>=0&&p[1]>=0&&p[0]<N&&p[1]<N&&!inBody(p));
+  if(!opts.length){snake.reverse();score+=20;$('msg').textContent='Saanp khud mein phans gaya! +20';return}
+  const dist=p=>Math.abs(p[0]-apple[0])+Math.abs(p[1]-apple[1])+Math.random()*.8;
+  const next=opts.map(p=>[dist(p),p]).sort((a,b)=>a[0]-b[0])[0][1];
+  snake.unshift(next);
+  if(ticks%20>1)snake.pop();
+}
+function tick(){
+  ticks++;
+  const p=[apple[0]+dir[0],apple[1]+dir[1]];
+  if(p[0]>=0&&p[1]>=0&&p[0]<N&&p[1]<N&&!inBody(p))apple=p;
+  acc+=Math.min(.6+ticks/1000,.92);
+  if(acc>=1){acc--;moveSnake()}
+  if(ticks%6===0)score++;
+  if(inBody(apple)){
+    clearInterval(timer);timer=null;
+    if(score>best){best=score;try{localStorage.setItem('ultasnake',best)}catch(e){}}
+    $('msg').textContent='Chomp! Saanp ne kha liya 😋';
+    $('go').textContent='↻ Phir';
+  }
+  draw();
+}
+function start(){
+  if(timer)return;
+  reset();$('msg').textContent='Bhaago!';timer=setInterval(tick,160);
+}
+$('go').onclick=start;
+const turn=d=>{dir=d};
+document.querySelectorAll('[data-d]').forEach(b=>b.onpointerdown=()=>turn(b.dataset.d.split(',').map(Number)));
+const keys={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+onkeydown=e=>{if(keys[e.key]){e.preventDefault();turn(keys[e.key])}};
+reset();
+</script>
+</body>
+</html>
